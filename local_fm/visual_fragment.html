@@ -1,0 +1,36 @@
+<section><h2>查看部件标签的传递效果</h2>
+<p>各类别展示按文件名字典序排列的第一对。颜色表示同一部件标签。上排是两物体的真实标签，下方四幅图将各组匹配到的模板标签画在同一个观测网格上。每个物体等间隔抽取最多 1,800 个顶点用于显示，表中四项指标按全量点图计算。</p>
+<label>物体对 <select id="objects"></select></label> <span>拖动任意图可以同步旋转。</span>
+<div id="legend"></div><div id="views"></div></section>
+<style>#views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}#views figure{margin:0;border:1px solid #d3ddd7;border-radius:8px;overflow:hidden}#views figcaption{padding:5px 10px;background:#eef4ee}#views canvas{width:100%;height:205px;display:block;touch-action:none;cursor:grab}#objects{max-width:100%;padding:5px}</style>
+<script>
+(() => {
+ const data=/*EXAMPLES*/[], pick=document.getElementById('objects'), views=document.getElementById('views');
+ const captions=['模板 · 真实部件','观测 · 真实部件','P','P+A','P+B','P+A+B'];
+ let yaw=.3,pitch=-.15,drag=null;
+ data.forEach((d,i)=>pick.add(new Option(d.title,i)));
+ const canvases=captions.map(title=>{
+   const f=document.createElement('figure'), cap=document.createElement('figcaption'), c=document.createElement('canvas');
+   cap.textContent=title;f.append(cap,c); views.append(f);
+   c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+   c.onpointermove=e=>{if(drag){yaw+=(e.clientX-drag[0])*.012;pitch+=(e.clientY-drag[1])*.012;drag=[e.clientX,e.clientY];draw()}};
+   c.onpointerup=c.onpointercancel=()=>drag=null;
+   return c;
+ });
+ function draw(){
+   const d=data[Number(pick.value)];
+   canvases.forEach((c,i)=>{
+     const w=c.clientWidth,h=c.clientHeight,r=Math.min(window.devicePixelRatio||1,2);
+     c.width=w*r;c.height=h*r;const ctx=c.getContext('2d');ctx.scale(r,r);
+     const s=Math.min(w,h)*.94;
+     const pts=(i?d.obs:d.src).map(([x,y,z],idx)=>{
+       const a=x*Math.cos(yaw)+z*Math.sin(yaw), b=-x*Math.sin(yaw)+z*Math.cos(yaw);
+       return [w/2+s*a,h/2-s*(y*Math.cos(pitch)-b*Math.sin(pitch)),y*Math.sin(pitch)+b*Math.cos(pitch),idx];
+     }).sort((a,b)=>a[2]-b[2]);
+     for(const [x,y,z,j] of pts){const label=d.colors[i][j];ctx.fillStyle='hsl('+(((label*137.51)%360+360)%360)+' 62% '+(40+10*z)+'%)';ctx.fillRect(x-1.35,y-1.35,2.7,2.7)}
+   });
+ }
+ function update(){const legend=document.getElementById('legend');legend.replaceChildren();data[Number(pick.value)].legend.forEach((name,i)=>{const label=document.createElement('span');label.textContent='● '+name;label.style.cssText='display:inline-block;margin-right:12px;color:hsl('+i*137.51+' 62% 36%)';legend.append(label)});draw()}
+ pick.onchange=update;window.addEventListener('resize',draw);update();
+})();
+</script>
